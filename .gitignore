@@ -1,0 +1,16 @@
+node_modules
+built
+out
+dist
+.turbo
+*.log
+.DS_Store
+# app.config.json から生成される
+targets/editor/pxtarget.json
+targets/editor/sim/generated.ts
+apps/desktop/dist
+# pxt staticpkg が生成する
+targets/editor/docs
+targets/editor/libs/*/_locales
+targets/editor/sim/public/fonts/roboto
+targets/editor/sim/public/locales

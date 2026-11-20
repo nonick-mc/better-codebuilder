@@ -1,0 +1,7 @@
+{
+  "name": "core",
+  "description": "ブロックの API",
+  "files": ["pxt-core.d.ts", "pxt-helpers.ts", "ns.ts", "sims.d.ts"],
+  "public": true,
+  "dependencies": {}
+}

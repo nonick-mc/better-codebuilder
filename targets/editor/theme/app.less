@@ -1,0 +1,286 @@
+/*******************************
+    アプリ独自の見た目 (ダーク基調)
+    配色は theme/color-themes/app-dark.json、ここでは形・枠・ベタ塗りなどを上書きする。
+    値は、MakeCode for Minecraft のエディターの CSS を参考にしている。ただし、
+    画像・テクスチャ・アイコン・フォント (url(...) で読み込むもの) は一切持ち込まず、単色と枠で表現する。
+*******************************/
+
+/* ---- フォント: Roboto (配布物に同梱。fonts/roboto は scripts/gen-target.mjs がコピーする) ---- */
+@font-face {
+    font-family: "Roboto";
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    src: url("/fonts/roboto/roboto-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Roboto";
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+    src: url("/fonts/roboto/roboto-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Roboto";
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+    src: url("/fonts/roboto/roboto-latin-700-normal.woff2") format("woff2");
+}
+
+/* 画面全体の文字を Roboto にする (コードエディターの等幅フォントはそのまま)。
+   Roboto に無い日本語の文字は、OS の日本語フォントになる */
+@appFont: Roboto, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+
+body,
+button,
+input,
+select,
+textarea,
+.ui,
+.ui.button,
+.ui.menu .item,
+.ui.input input,
+.common-button,
+.blocklyText,
+.blocklyHtmlInput,
+.blocklyTreeLabel,
+.blocklyTreeRow span.blocklyTreeLabel {
+    font-family: @appFont !important;
+}
+
+/* ---- JavaScript エディター: 背景は VS Code Dark と同じ #1e1e1e ----
+   PXT は Monaco の背景をブロックの作業エリアと同じ色 (--pxt-target-background1) で塗るため、ここで上書きする */
+.monaco-editor,
+.monaco-editor-background,
+.monaco-editor .margin,
+.monaco-editor .monaco-editor-background {
+    background-color: #1e1e1e !important;
+}
+
+#maineditor:has(.monaco-editor) {
+    background-color: #1e1e1e;
+}
+
+/* ---- ツールボックス全体 (ブロック用 / JavaScript 用): 上に 7px の余白 (検索バーの上)、下に 4px ---- */
+.blocklyToolbox,
+.monacoToolboxDiv {
+    padding: 7px 0 4px;
+}
+
+/* ---- ツールボックス: カテゴリの色でベタ塗りした行 (色は --block-meta-color、pxtarget の invertedToolbox) ---- */
+div.blocklyTreeRoot {
+    padding: 7px !important;
+}
+
+div.blocklyTreeRow {
+    border-color: hsla(0, 0%, 100%, 0.5) rgba(0, 0, 0, 0.5) rgba(0, 0, 0, 0.5) hsla(0, 0%, 100%, 0.5);
+    border-style: solid;
+    border-width: 2px !important;
+    border-radius: 0;
+    margin-bottom: 5px;
+    outline: 1px solid #000;
+}
+
+div.blocklyTreeRow:hover {
+    outline: 1px solid #fff;
+}
+
+/* 選択中は、枠の明暗を反転して「押し込まれた」見た目にする */
+div.blocklyTreeRow.blocklyTreeSelected {
+    border-color: rgba(0, 0, 0, 0.5) hsla(0, 0%, 100%, 0.5) hsla(0, 0%, 100%, 0.5) rgba(0, 0, 0, 0.5);
+}
+
+div.blocklyTreeRow span.blocklyTreeLabel {
+    font-size: 0.9rem !important;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+#blocksEditorToolbox div.blocklyTreeRow {
+    border-left-width: 2px !important;
+}
+
+/* ---- 検索欄・プロジェクト名の入力欄 ---- */
+#blocklySearchInput,
+.projectname-input {
+    border-color: #464446 #fff #b2b2b2 !important;
+    border-radius: 0 !important;
+    border-style: solid !important;
+    border-width: 1px 0 !important;
+    margin-left: 7px;
+    margin-right: 7px;
+    outline: 1px solid #000;
+}
+
+#blocklySearchInput:hover,
+.projectname-input:hover {
+    outline: 1px solid #fff;
+}
+
+#blocklySearchInput input,
+.projectname-input input {
+    background: #5e5e5e;
+    border: 0 !important;
+    border-radius: 0 !important;
+    color: #fff;
+}
+
+#blocklySearchInput input::selection,
+.projectname-input input::selection {
+    background-color: hsla(0, 0%, 100%, 0.4) !important;
+}
+
+#editortools #projectNameArea input {
+    background-color: #555;
+    color: #fff;
+}
+
+#blocklySearchInput input::placeholder,
+.projectname-input input::placeholder {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---- 上部の「ブロック / JavaScript」切り替え: 角ばった形 ---- */
+.menubar .ui.menu {
+    height: 4rem;
+    min-height: 4rem !important;
+}
+
+.menubar .ui.menu.fixed .item.editor-menuitem .ui.grid {
+    background: #404040 !important;
+    border: 2px solid #000 !important;
+    border-radius: 0 !important;
+}
+
+.menubar .ui.menu.fixed .item.editor-menuitem .ui.grid:hover {
+    background: #49507b !important;
+    border-color: #fff !important;
+}
+
+.menubar .ui.menu.fixed .ui.item.editor-menuitem .item {
+    border-radius: 0 !important;
+}
+
+/* 選択中のタブ: 明るいグレーで、浮き出たような枠 */
+#root .menubar .ui.menu.fixed .ui.item.editor-menuitem .item.toggle {
+    background: #c6c6c6 !important;
+    border-color: #fff #585658 #585658 #fff;
+    border-style: solid;
+    border-width: 2px;
+    height: 52px;
+    margin-bottom: 3px;
+    margin-top: -3px;
+    outline: 2px solid #000;
+}
+
+#root .menubar .ui.menu.fixed .item.editor-menuitem .ui.grid:hover .item.toggle {
+    background: #9ea9ee !important;
+    border-color: #c0c9ff #6a73ae #6a73ae #c0c9ff;
+    outline: 2px solid #fff;
+}
+
+/* ---- 下部のボタン (元に戻す・ズームなど) ---- */
+.ui.button.editortools-btn,
+.ui.grey.button,
+.ui.grey.buttons .button {
+    background-color: #c6c6c6;
+    background-image: none;
+    color: rgba(0, 0, 0, 0.6);
+    text-shadow: none;
+    border-radius: 0 !important;
+}
+
+.ui.button.editortools-btn,
+.ui.grey.button {
+    box-shadow: inset 0 -0.5em 0 0 rgba(34, 36, 38, 0.15);
+}
+
+.ui.button.editortools-btn:hover,
+.ui.button.trace-button:hover {
+    background: #31ae1f;
+    color: #fff;
+}
+
+#editortools .ui.button {
+    box-shadow: none !important;
+    font-size: 20px !important;
+    padding: 0.5em !important;
+}
+
+#editorToolbarArea .ui.icon.button.editortools-btn {
+    background-color: #3c3c3c;
+    bottom: 0.5rem;
+    height: 3rem;
+    width: 3rem;
+}
+
+/* 立体的な枠 (上と左が明るく、下と右が暗い)。下部のボタンと実行ボタン、プロジェクト名の横のボタンで共通 */
+.ui.button.editortools-btn,
+#projectNameArea .ui.button,
+.ui.button.big-play-button {
+    border: 2px solid;
+    border-color: rgba(255, 255, 255, 0.5) rgba(0, 0, 0, 0.5) rgba(0, 0, 0, 0.5) rgba(255, 255, 255, 0.5);
+    border-radius: 0 !important;
+}
+
+/* プロジェクト名の横のボタン */
+#projectNameArea .ui.button {
+    background-color: #c6c6c6;
+    color: rgba(0, 0, 0, 0.6);
+    box-shadow: none;
+}
+
+#projectNameArea .ui.input {
+    outline: 1px solid #000;
+}
+
+/* ---- 実行ボタン (右下の大きなボタン): 緑 ---- */
+#editortools .big-play-button-wrapper {
+    display: inline-flex;
+    margin-left: 0.5rem;
+    margin-top: -2rem;
+    vertical-align: bottom;
+}
+
+.ui.button.big-play-button {
+    background-color: #31ae1f !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    min-width: 96px;
+    min-height: 88px;
+}
+
+#editortools .big-play-button-wrapper .ui.button.big-play-button {
+    padding: 1.45rem !important;
+}
+
+#editortools .big-play-button-wrapper .ui.button.big-play-button i.icon {
+    font-size: 1.5rem;
+}
+
+.ui.button.big-play-button:hover {
+    filter: brightness(1.1);
+}
+
+.ui.button.big-play-button.stop {
+    background-color: #d93025 !important;
+}
+
+/* ---- スクロールバー ---- */
+::-webkit-scrollbar-thumb {
+    background-color: rgba(0, 0, 0, 0.8);
+    border-radius: 0 !important;
+    box-shadow: 0 0 1px rgba(0, 0, 0, 0.8);
+}
+
+/* ブロックの作業エリアのスクロールバー */
+.blocklyScrollbarHandle {
+    fill: #c6c6c6 !important;
+}
+
+.blocklyScrollbarBackground {
+    opacity: 0.3 !important;
+}

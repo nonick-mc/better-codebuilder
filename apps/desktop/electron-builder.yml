@@ -1,0 +1,16 @@
+# 署名 (証明書)・公証・インストーラーは行わない。--dir で展開済みの .app だけを作る。
+# ただし Apple Silicon では署名がない/壊れたアプリは起動できないため、ad-hoc 署名 (identity: "-") だけ行う
+appId: local.better-code-builder-app
+productName: BetterCodeBuilder
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: ../../targets/editor/built/packaged
+    to: editor
+mac:
+  target: dir
+  identity: "-"
+  hardenedRuntime: false

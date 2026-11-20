@@ -1,0 +1,50 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/built",
+      "!**/out",
+      "!**/dist",
+      "!**/.turbo",
+      "!targets/editor/pxtarget.json",
+      "!targets/editor/sim/public",
+      "!targets/editor/theme",
+      "!targets/editor/sim/generated.ts",
+      "!targets/editor/docs",
+      "!targets/editor/libs/*/_locales",
+      "!targets/editor/libs/core/sims.d.ts",
+      "!targets/editor/sim/public/fonts",
+      "!targets/editor/translations/ja.official.json"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "linter": {
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["targets/editor/sim/**", "targets/editor/libs/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": "off"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "appName": "ブロックエディター",
+  "targetId": "blockeditor",
+  "bridgePort": 3000,
+  "disclaimer": "Minecraft 公式の製品ではありません。Mojang および Microsoft が承認・関与するものではありません。"
+}

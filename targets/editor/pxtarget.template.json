@@ -1,0 +1,54 @@
+{
+  "id": "__TARGET_ID__",
+  "name": "__APP_NAME__",
+  "title": "__APP_NAME__",
+  "corepkg": "core",
+  "cloud": {
+    "workspace": false,
+    "packages": false
+  },
+  "bundleddirs": ["libs/core"],
+  "runtime": {
+    "mathBlocks": true,
+    "loopsBlocks": true,
+    "logicBlocks": true,
+    "variablesBlocks": true,
+    "textBlocks": true,
+    "functionBlocks": true,
+    "listsBlocks": true
+  },
+  "simulator": {
+    "autoRun": false,
+    "autoRunLight": false,
+    "headless": true
+  },
+  "appTheme": {
+    "defaultLocale": "ja",
+    "availableLocales": ["ja"],
+    "disableLiveTranslations": true,
+    "docMenu": [],
+    "useTextLogo": "true",
+    "organization": "__APP_NAME__",
+    "boardName": "__APP_NAME__",
+    "copyrightText": "__DISCLAIMER__",
+    "monacoToolbox": true,
+    "invertedMenu": true,
+    "showHomeScreen": true,
+    "blocklyOptions": {
+      "grid": {
+        "spacing": 45,
+        "length": 7,
+        "colour": "rgba(189, 195, 199, 0.30)",
+        "snap": true
+      }
+    },
+    "simAnimationEnter": "fly right in",
+    "simAnimationExit": "fly right out",
+    "hideShareEmbed": true,
+    "python": false,
+    "highContrast": true,
+    "defaultColorTheme": "app-dark",
+    "bigRunButton": true,
+    "invertedToolbox": true
+  }
+}

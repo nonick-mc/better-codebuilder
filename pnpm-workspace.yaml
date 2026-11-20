@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+  - targets/*
+
+# 依存のビルドスクリプトは実行しない。
+# puppeteer (Chromium のダウンロード) などは不要なため。
+# (Electron 45 のバイナリは、インストール時ではなく初回起動時に取得される)
+allowBuilds:
+  electron-winstaller: false
+  puppeteer: false
+  "@fortawesome/fontawesome-free": false
+  electron: set this to true or false
