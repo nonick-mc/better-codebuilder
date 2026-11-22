@@ -7,9 +7,6 @@ directories:
 files:
   - out/**
   - package.json
-extraResources:
-  - from: ../../targets/editor/built/packaged
-    to: editor
 mac:
   target: dir
   identity: "-"

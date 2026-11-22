@@ -1,35 +1,34 @@
+import { randomUUID } from "node:crypto";
 import { createWriteStream, type WriteStream } from "node:fs";
-import type { IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { BridgeToSim, SimToBridge } from "@workspace/protocol";
-import { WebSocket, WebSocketServer } from "ws";
+import type { MinecraftMessage } from "@workspace/protocol";
+import { type WebSocket, WebSocketServer } from "ws";
 import type { CipherMode } from "./crypto.ts";
 import { MinecraftSession } from "./minecraft-session.ts";
 
 export type BridgeOptions = {
   /** 既定 3000。0 なら空いているポート */
   port?: number;
-  /** 同時に Minecraft へ送る未完了コマンド数の上限。既定 10 */
-  maxInFlight?: number;
-  /** 既定 30000 */
-  commandTimeoutMs?: number;
   /** enableencryption の応答待ち。既定 5000 */
   handshakeTimeoutMs?: number;
   cipherMode?: CipherMode;
-  /** /sim に接続を許可する Origin。Origin の無い接続 (Node 製クライアントなど) は常に許可 */
-  allowedSimOrigins?: string[];
-  /** 受信メッセージの JSONL ログの出力先。未指定ならログしない */
+  /** 送受信メッセージの JSONL ログの出力先。未指定ならログしない */
   logFile?: string;
   onLog?: (text: string) => void;
+  /** relay() で送ったものへの返事と、relay() で購読したイベント (Minecraft の形式のまま) */
+  onRelay?: (message: MinecraftMessage) => void;
 };
 
-const SIM_PATH = "/sim";
-
+/**
+ * Minecraft の `/connect` を受ける WebSocket サーバー。
+ * 公式 MakeCode の sim が送るメッセージ (relay) を Minecraft へ中継し、返事を onRelay で返す。
+ */
 export class Bridge {
   private wss: WebSocketServer | null = null;
-  private readonly sims = new Set<WebSocket>();
   private minecraft: MinecraftSession | null = null;
   private log: WriteStream | null = null;
+  /** relay() で購読されたイベント。Minecraft がつなぎ直したら購読し直す */
+  private readonly relayEvents = new Set<string>();
 
   constructor(private readonly options: BridgeOptions = {}) {}
 
@@ -46,18 +45,8 @@ export class Bridge {
       const wss = new WebSocketServer({
         host: "127.0.0.1",
         port: o.port ?? 3000,
-        verifyClient: ({
-          req,
-          origin,
-        }: {
-          req: IncomingMessage;
-          origin: string;
-        }) => {
-          const isSim = this.pathOf(req.url) === SIM_PATH;
-          // ブラウザの任意のページから Minecraft 用の入口を叩かれないようにする
-          if (!origin) return true;
-          return isSim && (o.allowedSimOrigins ?? []).includes(origin);
-        },
+        // ブラウザ (Origin ヘッダーのある接続) の任意のページから叩かれないようにする。Minecraft は Origin を送らない
+        verifyClient: ({ origin }: { origin: string }) => !origin,
       });
       this.wss = wss;
       wss.once("error", reject);
@@ -66,18 +55,14 @@ export class Bridge {
         resolve();
       });
       wss.on("connection", (ws, req) => {
-        if (this.pathOf(req.url) === SIM_PATH) this.onSim(ws);
-        else {
-          this.warn(`Minecraft が接続しました (パス: ${req.url})`);
-          this.onMinecraft(ws);
-        }
+        this.warn(`Minecraft が接続しました (パス: ${req.url})`);
+        this.onMinecraft(ws);
       });
     });
   }
 
   async stop(): Promise<void> {
     this.minecraft?.close();
-    for (const s of this.sims) s.close();
     const wss = this.wss;
     this.wss = null;
     if (wss) await new Promise<void>((r) => wss.close(() => r()));
@@ -85,25 +70,50 @@ export class Bridge {
     this.log = null;
   }
 
-  /** クエリを除いたパス。URL としては解析しない (Minecraft は "//" のような変わったパスで接続してくることがあり、解析すると例外になる) */
-  private pathOf(url: string | undefined) {
-    return (url ?? "/").split(/[?#]/, 1)[0] ?? "/";
-  }
-
   private warn(text: string) {
     this.options.onLog?.(text);
   }
 
-  private record(peer: "minecraft" | "sim", message: unknown) {
+  /**
+   * 公式 MakeCode の sim が送る Minecraft 形式のメッセージを、そのまま Minecraft へ流す。
+   * requestId は sim が振る ("0", "1", ...)。こちらの UUID とは重ならないので付け替えない。
+   */
+  relay(message: MinecraftMessage): void {
+    this.record("relay", message);
+    const purpose = message?.header?.messagePurpose;
+    if (purpose === "subscribe") {
+      const eventName = (message.body as { eventName?: unknown })?.eventName;
+      if (typeof eventName !== "string") return;
+      this.relayEvents.add(eventName);
+      this.minecraft?.sendRaw(message);
+      return;
+    }
+    // data:telemetry など、Minecraft 宛てでないものは捨てる
+    if (purpose !== "commandRequest" && purpose !== "action:agent") return;
+    // sim は最初に旧形式 (body.name/overload) を送り、error が返ると commandLine 形式に切り替える
+    const hasCommandLine =
+      typeof (message.body as { commandLine?: unknown })?.commandLine ===
+      "string";
+    const reason = !hasCommandLine
+      ? "commandLine の無い旧形式には対応していません"
+      : this.minecraft?.sendRaw(message)
+        ? null
+        : "Minecraft とつながっていません";
+    if (reason === null) return;
+    this.options.onRelay?.({
+      header: {
+        version: 1,
+        requestId: message.header.requestId,
+        messagePurpose: "error",
+      },
+      body: { statusCode: -1, statusMessage: reason },
+    });
+  }
+
+  private record(peer: "minecraft" | "relay", message: unknown) {
     this.log?.write(
       `${JSON.stringify({ t: new Date().toISOString(), peer, message })}\n`,
     );
-  }
-
-  private broadcast(message: BridgeToSim) {
-    const text = JSON.stringify(message);
-    for (const s of this.sims)
-      if (s.readyState === WebSocket.OPEN) s.send(text);
   }
 
   private onMinecraft(ws: WebSocket) {
@@ -112,56 +122,34 @@ export class Bridge {
     const o = this.options;
     const session: MinecraftSession = new MinecraftSession(ws, {
       cipherMode: o.cipherMode ?? "cfb8",
-      maxInFlight: o.maxInFlight ?? 10,
-      commandTimeoutMs: o.commandTimeoutMs ?? 30_000,
       handshakeTimeoutMs: o.handshakeTimeoutMs ?? 5_000,
-      onReady: () =>
-        this.broadcast({ type: "status", minecraftConnected: true }),
-      onEvent: (eventName, body) =>
-        this.broadcast({ type: "event", eventName, body }),
-      onClose: () => {
-        if (this.minecraft === session) {
-          this.minecraft = null;
-          this.broadcast({ type: "status", minecraftConnected: false });
-        }
+      onReady: () => {
+        for (const eventName of this.relayEvents)
+          session.sendRaw({
+            header: {
+              version: 1,
+              requestId: randomUUID(),
+              messagePurpose: "subscribe",
+            },
+            body: { eventName },
+          });
       },
-      onReceive: (m) => this.record("minecraft", m),
+      onMessage: (message) => {
+        this.record("minecraft", message);
+        const { messagePurpose, eventName } = message.header ?? {};
+        // イベントは sim が購読したものだけ返す。それ以外 (commandResponse、error、action:agent など) はすべて返す
+        if (
+          messagePurpose === "event" &&
+          !this.relayEvents.has(eventName ?? "")
+        )
+          return;
+        o.onRelay?.(message);
+      },
+      onClose: () => {
+        if (this.minecraft === session) this.minecraft = null;
+      },
       onWarn: (t) => this.warn(t),
     });
     this.minecraft = session;
-  }
-
-  private onSim(ws: WebSocket) {
-    this.sims.add(ws);
-    ws.on("close", () => this.sims.delete(ws));
-    ws.on("error", () => this.sims.delete(ws));
-    ws.send(
-      JSON.stringify({
-        type: "status",
-        minecraftConnected: this.minecraft?.ready ?? false,
-      } satisfies BridgeToSim),
-    );
-    ws.on("message", async (data) => {
-      let msg: SimToBridge;
-      try {
-        msg = JSON.parse(data.toString());
-      } catch {
-        return;
-      }
-      this.record("sim", msg);
-      if (msg.type !== "command" || typeof msg.commandLine !== "string") return;
-      const result = this.minecraft
-        ? await this.minecraft.run(msg.commandLine)
-        : { statusCode: -1, statusMessage: "Minecraft とつながっていません" };
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(
-          JSON.stringify({
-            type: "commandResult",
-            id: msg.id,
-            result,
-          } satisfies BridgeToSim),
-        );
-      }
-    });
   }
 }

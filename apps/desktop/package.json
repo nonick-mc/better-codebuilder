@@ -16,7 +16,6 @@
   "devDependencies": {
     "@types/node": "24.10.1",
     "@workspace/bridge": "workspace:*",
-    "@workspace/editor": "workspace:*",
     "@workspace/protocol": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "electron": "45.4.1",

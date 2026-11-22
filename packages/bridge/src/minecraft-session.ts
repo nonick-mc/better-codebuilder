@@ -1,46 +1,28 @@
 import { randomUUID } from "node:crypto";
 import type {
   CommandResponseBody,
-  CommandResult,
   MinecraftMessage,
 } from "@workspace/protocol";
-import { SUBSCRIBED_EVENTS } from "@workspace/protocol";
 import type { WebSocket } from "ws";
 import { type CipherMode, Encryption } from "./crypto.ts";
 
 export type MinecraftSessionOptions = {
   cipherMode: CipherMode;
-  maxInFlight: number;
-  commandTimeoutMs: number;
   handshakeTimeoutMs: number;
   onReady: () => void;
-  onEvent: (eventName: string, body: unknown) => void;
+  /** 暗号化ハンドシェイクの応答以外の、受信したすべてのメッセージ (復号後) */
+  onMessage: (message: MinecraftMessage) => void;
   onClose: () => void;
-  /** 受信したメッセージ (復号後) のログ用 */
-  onReceive: (message: unknown) => void;
   onWarn: (text: string) => void;
 };
 
-type Pending = {
-  commandLine: string;
-  resolve: (r: CommandResult) => void;
-  timer?: NodeJS.Timeout;
-};
-
-const fail = (statusMessage: string): CommandResult => ({
-  statusCode: -1,
-  statusMessage,
-});
-
-/** Minecraft 1 接続ぶんの状態。暗号化ハンドシェイク → 購読 → コマンド中継 */
+/** Minecraft 1 接続ぶんの状態。暗号化ハンドシェイク → メッセージの送受信 */
 export class MinecraftSession {
   ready = false;
   private encryption: Encryption | null = null;
   private handshakeId: string | null = null;
   private pendingHandshake: { enc: Encryption; timer: NodeJS.Timeout } | null =
     null;
-  private readonly inFlight = new Map<string, Pending>();
-  private readonly queue: { requestId: string; pending: Pending }[] = [];
   private closed = false;
 
   constructor(
@@ -60,49 +42,16 @@ export class MinecraftSession {
     this.shutdown();
   }
 
-  /** 上限を超えた分はキューで待たせる。切断・タイムアウトでも reject せず statusCode !== 0 で返す */
-  run(commandLine: string): Promise<CommandResult> {
-    if (!this.ready || this.closed)
-      return Promise.resolve(fail("Minecraft とつながっていません"));
-    return new Promise((resolve) => {
-      this.queue.push({
-        requestId: randomUUID(),
-        pending: { commandLine, resolve },
-      });
-      this.pump();
-    });
+  /** メッセージをそのまま送る。requestId・待ち合わせ・タイムアウトは送り手 (公式 MakeCode の sim) が管理する */
+  sendRaw(message: MinecraftMessage): boolean {
+    if (!this.ready || this.closed) return false;
+    this.send(message);
+    return true;
   }
-
-  private pump() {
-    while (
-      this.inFlight.size < this.opts.maxInFlight &&
-      this.queue.length > 0
-    ) {
-      const next = this.queue.shift();
-      if (!next) break;
-      const { requestId, pending } = next;
-      pending.timer = setTimeout(() => {
-        this.inFlight.delete(requestId);
-        pending.resolve(fail("Minecraft からの応答がありませんでした"));
-        this.pump();
-      }, this.opts.commandTimeoutMs);
-      this.inFlight.set(requestId, pending);
-      this.sendCommand(requestId, pending.commandLine);
-    }
-  }
-
-  // ---- 送信 ----
 
   private send(message: object) {
     const text = JSON.stringify(message);
     this.ws.send(this.encryption ? this.encryption.encrypt(text) : text);
-  }
-
-  private sendCommand(requestId: string, commandLine: string) {
-    this.send({
-      header: { version: 1, requestId, messagePurpose: "commandRequest" },
-      body: { version: 1, commandLine, origin: { type: "player" } },
-    });
   }
 
   // ---- ハンドシェイク ----
@@ -112,7 +61,14 @@ export class MinecraftSession {
     this.handshakeId = randomUUID();
     // 応答 (平文) が来るまで暗号は有効にしない。引数は mcpews と同じく JSON 文字列として引用する
     const commandLine = `enableencryption ${JSON.stringify(enc.publicKey)} ${JSON.stringify(enc.saltBase64)} ${this.opts.cipherMode}`;
-    this.sendCommand(this.handshakeId, commandLine);
+    this.send({
+      header: {
+        version: 1,
+        requestId: this.handshakeId,
+        messagePurpose: "commandRequest",
+      },
+      body: { version: 1, commandLine, origin: { type: "player" } },
+    });
     const timer = setTimeout(() => {
       if (this.handshakeId) {
         this.opts.onWarn(
@@ -133,16 +89,6 @@ export class MinecraftSession {
     if (publicKey) {
       hs.enc.complete(this.opts.cipherMode, publicKey);
       this.encryption = hs.enc; // この時点から送受信とも暗号化
-    }
-    for (const eventName of SUBSCRIBED_EVENTS) {
-      this.send({
-        header: {
-          version: 1,
-          requestId: randomUUID(),
-          messagePurpose: "subscribe",
-        },
-        body: { eventName },
-      });
     }
     this.ready = true;
     this.opts.onReady();
@@ -168,34 +114,24 @@ export class MinecraftSession {
       this.opts.onWarn("JSON として読めないメッセージを受信しました");
       return;
     }
-    this.opts.onReceive(msg);
-    const { messagePurpose, requestId, eventName } = msg.header;
-
-    if (messagePurpose === "commandResponse") {
+    if (
+      msg.header?.messagePurpose === "commandResponse" &&
+      msg.header.requestId === this.handshakeId
+    ) {
       const body = msg.body as CommandResponseBody;
-      if (requestId === this.handshakeId) {
-        // publicKey があれば成功とみなす
-        if (typeof body.publicKey === "string" && body.publicKey) {
-          this.finishHandshake(body.publicKey);
-        } else {
-          const shown = JSON.stringify(body, (_k, v) =>
-            typeof v === "string" && v.length > 60 ? `${v.slice(0, 60)}…` : v,
-          );
-          this.opts.onWarn(`enableencryption が失敗しました。応答: ${shown}`);
-          this.finishHandshake(null);
-        }
-        return;
+      // publicKey があれば成功とみなす
+      if (typeof body.publicKey === "string" && body.publicKey) {
+        this.finishHandshake(body.publicKey);
+      } else {
+        const shown = JSON.stringify(body, (_k, v) =>
+          typeof v === "string" && v.length > 60 ? `${v.slice(0, 60)}…` : v,
+        );
+        this.opts.onWarn(`enableencryption が失敗しました。応答: ${shown}`);
+        this.finishHandshake(null);
       }
-      const pending = this.inFlight.get(requestId);
-      if (!pending) return;
-      clearTimeout(pending.timer);
-      this.inFlight.delete(requestId);
-      const { statusCode, statusMessage, ...rest } = body;
-      pending.resolve({ statusCode, statusMessage, body: rest });
-      this.pump();
-    } else if (messagePurpose === "event" && eventName) {
-      this.opts.onEvent(eventName, msg.body);
+      return;
     }
+    this.opts.onMessage(msg);
   }
 
   private shutdown() {
@@ -203,14 +139,6 @@ export class MinecraftSession {
     this.closed = true;
     this.ready = false;
     if (this.pendingHandshake) clearTimeout(this.pendingHandshake.timer);
-    for (const p of this.inFlight.values()) {
-      clearTimeout(p.timer);
-      p.resolve(fail("Minecraft との接続が切れました"));
-    }
-    for (const { pending } of this.queue)
-      pending.resolve(fail("Minecraft との接続が切れました"));
-    this.inFlight.clear();
-    this.queue.length = 0;
     this.opts.onClose();
   }
 }
