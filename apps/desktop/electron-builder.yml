@@ -1,5 +1,6 @@
-# 署名 (証明書)・公証・インストーラーは行わない。--dir で展開済みの .app だけを作る。
-# ただし Apple Silicon では署名がない/壊れたアプリは起動できないため、ad-hoc 署名 (identity: "-") だけ行う
+# 署名 (証明書)・公証は行わない。
+# macOS: --dir で展開済みの .app だけを作る。Apple Silicon では署名がない/壊れたアプリは起動できないため、ad-hoc 署名 (identity: "-") だけ行う
+# Windows: NSIS のインストーラー (.exe) を作る。署名が無いので、初回起動時に SmartScreen の警告が出る
 appId: local.better-code-builder-app
 productName: BetterCodeBuilder
 directories:
@@ -11,3 +12,10 @@ mac:
   target: dir
   identity: "-"
   hardenedRuntime: false
+win:
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

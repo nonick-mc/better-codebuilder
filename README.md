@@ -76,11 +76,14 @@ pnpm test        # 中継サーバーのテスト
 
 ```sh
 pnpm build                                  # electron-vite build
-pnpm --filter @workspace/desktop dist       # apps/desktop/dist/mac-arm64/BetterCodeBuilder.app
+pnpm --filter @workspace/desktop dist       # macOS: apps/desktop/dist/mac-arm64/BetterCodeBuilder.app
+pnpm --filter @workspace/desktop dist:win   # Windows: apps/desktop/dist/BetterCodeBuilder Setup 0.0.0.exe
 ```
 
-- 署名 (証明書)・公証・自動更新・インストーラーはありません。Apple Silicon で起動できるよう、
-  ad-hoc 署名だけ行っています。
+- 署名 (証明書)・公証・自動更新はありません。macOS は Apple Silicon で起動できるよう、ad-hoc 署名だけ行っています。
+- Windows 版は NSIS のインストーラーです (インストール先を選べます)。Windows の PC か、GitHub Actions の
+  `windows-latest` でビルドしてください (macOS からのビルドは試していません)。
+  署名が無いので、初回起動時に SmartScreen の警告が出ます。
 - `.app` の名前 (`apps/desktop/electron-builder.yml` の `productName`) は ASCII にしてください。
   日本語にすると Electron 45 が起動時にクラッシュしました。
 
