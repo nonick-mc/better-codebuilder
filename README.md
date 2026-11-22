@@ -81,8 +81,11 @@ pnpm --filter @workspace/desktop dist:win   # Windows: apps/desktop/dist/BetterC
 ```
 
 - 署名 (証明書)・公証・自動更新はありません。macOS は Apple Silicon で起動できるよう、ad-hoc 署名だけ行っています。
-- Windows 版は NSIS のインストーラーです (インストール先を選べます)。Windows の PC か、GitHub Actions の
-  `windows-latest` でビルドしてください (macOS からのビルドは試していません)。
+- Windows 版は NSIS のインストーラーです (インストール先を選べます)。Windows の PC か、GitHub Actions で
+  ビルドしてください (macOS からのビルドは試していません)。
+  GitHub Actions では、Actions タブの「Build Windows」→「Run workflow」(または `v` から始まるタグの push) で
+  ビルドされ、実行結果の Artifacts に `BetterCodeBuilder-windows` として .exe が保存されます
+  (`.github/workflows/build-windows.yml`)。
   署名が無いので、初回起動時に SmartScreen の警告が出ます。
 - `.app` の名前 (`apps/desktop/electron-builder.yml` の `productName`) は ASCII にしてください。
   日本語にすると Electron 45 が起動時にクラッシュしました。
