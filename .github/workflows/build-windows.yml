@@ -1,15 +1,12 @@
-# Windows 向けのインストーラー (.exe、x64 と arm64) をビルドし、Artifact として保存する。
-# arm64 版も x64 のランナーで作る (ネイティブモジュールが無いため)
-# 実行: Actions タブの「Build Windows」→「Run workflow」、または v から始まるタグの push
 name: Build Windows
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
-  contents: read
+  contents: write # Release への Asset の追加に必要
 
 jobs:
   build:
@@ -17,7 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # pnpm のバージョンはルートの package.json の packageManager から読む
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
@@ -34,3 +30,9 @@ jobs:
           name: BetterCodeBuilder-windows
           path: apps/desktop/dist/*.exe
           if-no-files-found: error
+
+      - if: github.event_name == 'release'
+        shell: bash # pwsh だと *.exe が展開されない
+        run: gh release upload "${{ github.event.release.tag_name }}" apps/desktop/dist/*.exe --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
