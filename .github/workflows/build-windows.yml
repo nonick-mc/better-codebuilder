@@ -23,7 +23,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter @workspace/desktop dist:win
+      - shell: bash
+        run: pnpm --filter @workspace/desktop dist:win ${TAG:+-c.extraMetadata.version="${TAG#v}"}
+        env:
+          TAG: ${{ github.event.release.tag_name }}
 
       - uses: actions/upload-artifact@v4
         with:

@@ -14,7 +14,8 @@ win:
     - target: nsis
       arch: [x64, arm64]
 nsis:
+  uninstallDisplayName: ${productName}
   buildUniversalInstaller: false
-  artifactName: ${productName} Setup ${version} ${arch}.${ext}
+  artifactName: ${productName}-Setup-${version}-${arch}.${ext}
   oneClick: false
   allowToChangeInstallationDirectory: true
