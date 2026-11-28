@@ -11,7 +11,7 @@ import {
 import config from "../../../../app.config.json";
 
 const EditorOrigin = "https://minecraft.makecode.com";
-const EditorURL = `${EditorOrigin}/?ipc=1&inGame=1`;
+const EditorURL = `${EditorOrigin}/?ipc=1`;
 
 /** 公式 MakeCode のフレーム。最後に mc:send を送ってきたところへ返事を返す */
 let relayFrame: WebFrameMain | null = null;
