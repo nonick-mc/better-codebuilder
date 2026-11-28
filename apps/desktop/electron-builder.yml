@@ -1,0 +1,20 @@
+appId: local.better-code-builder-app
+productName: BetterCodeBuilder
+directories:
+  output: dist
+files:
+  - out/**
+  - package.json
+mac:
+  target: dir
+  identity: "-"
+  hardenedRuntime: false
+win:
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+nsis:
+  buildUniversalInstaller: false
+  artifactName: ${productName} Setup ${version} ${arch}.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true

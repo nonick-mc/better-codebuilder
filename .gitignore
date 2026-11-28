@@ -1,0 +1,7 @@
+node_modules
+out
+dist
+.turbo
+*.log
+.DS_Store
+apps/desktop/dist

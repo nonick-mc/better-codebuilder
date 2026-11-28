@@ -1,0 +1,24 @@
+{
+  "name": "@workspace/bridge",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@workspace/protocol": "workspace:*",
+    "ws": "8.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/ws": "8.18.2",
+    "@workspace/typescript-config": "workspace:*",
+    "typescript": "5.9.3",
+    "vitest": "5.1.1"
+  }
+}

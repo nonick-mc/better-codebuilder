@@ -1,0 +1,36 @@
+# Windows 向けのインストーラー (.exe、x64 と arm64) をビルドし、Artifact として保存する。
+# arm64 版も x64 のランナーで作る (ネイティブモジュールが無いため)
+# 実行: Actions タブの「Build Windows」→「Run workflow」、または v から始まるタグの push
+name: Build Windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm のバージョンはルートの package.json の packageManager から読む
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter @workspace/desktop dist:win
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BetterCodeBuilder-windows
+          path: apps/desktop/dist/*.exe
+          if-no-files-found: error
