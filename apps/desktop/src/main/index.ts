@@ -55,7 +55,17 @@ function createWindow() {
   return win;
 }
 
+const isFirstInstance = app.requestSingleInstanceLock();
+if (!isFirstInstance) app.quit();
+app.on("second-instance", () => {
+  const win = BrowserWindow.getAllWindows()[0];
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.focus();
+});
+
 app.whenReady().then(async () => {
+  if (!isFirstInstance) return;
   try {
     await bridge.start();
   } catch (e) {
