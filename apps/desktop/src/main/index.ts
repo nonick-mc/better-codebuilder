@@ -5,7 +5,9 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
+  Menu,
   session,
+  shell,
   type WebFrameMain,
 } from "electron";
 import config from "../../../../app.config.json";
@@ -45,8 +47,11 @@ function createWindow() {
       sandbox: true,
     },
   });
-  // 外部サイトへの遷移と新しいウィンドウは禁止
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (new URL(url).protocol === "https:") void shell.openExternal(url);
+    return { action: "deny" };
+  });
+  // 外部サイトへの遷移は禁止
   win.webContents.on("will-navigate", (event, url) => {
     if (new URL(url).origin !== EditorOrigin) event.preventDefault();
   });
@@ -78,6 +83,15 @@ app.whenReady().then(async () => {
   }
   session.defaultSession.setPermissionRequestHandler(
     (_wc, _permission, callback) => callback(false),
+  );
+  Menu.setApplicationMenu(
+    process.platform === "darwin"
+      ? Menu.buildFromTemplate([
+          { role: "appMenu" },
+          { role: "editMenu" },
+          { role: "windowMenu" },
+        ])
+      : null,
   );
   const win = createWindow();
   try {
