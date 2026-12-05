@@ -9,6 +9,8 @@ mac:
   target: dir
   identity: "-"
   hardenedRuntime: false
+dmg:
+  artifactName: ${productName}-${version}-${arch}.${ext}
 win:
   target:
     - target: nsis

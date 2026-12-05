@@ -1,0 +1,39 @@
+name: Build macOS
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write # Release への Asset の追加に必要
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm --filter @workspace/desktop dist:mac ${TAG:+-c.extraMetadata.version="${TAG#v}"}
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BetterCodeBuilder-macos
+          path: apps/desktop/dist/*.dmg
+          if-no-files-found: error
+
+      - if: github.event_name == 'release'
+        run: gh release upload "${{ github.event.release.tag_name }}" apps/desktop/dist/*.dmg --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
