@@ -18,6 +18,6 @@ win:
 nsis:
   uninstallDisplayName: ${productName}
   buildUniversalInstaller: false
-  artifactName: ${productName}-Setup-${version}-${arch}.${ext}
+  artifactName: ${productName}-Setup-${version}-Windows-${arch}.${ext}
   oneClick: false
   allowToChangeInstallationDirectory: true
