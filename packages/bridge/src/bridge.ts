@@ -7,7 +7,7 @@ import type { CipherMode } from "./crypto.ts";
 import { MinecraftSession } from "./minecraft-session.ts";
 
 export type BridgeOptions = {
-  /** 既定 3000。0 なら空いているポート */
+  /** 既定 19144。0 なら空いているポート */
   port?: number;
   handshakeTimeoutMs?: number;
   cipherMode?: CipherMode;

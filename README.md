@@ -32,7 +32,7 @@ BetterCodeBuilderは[Web版のMakeCode](https://minecraft.makecode.com/#editor)�
 ただし、作成したプログラムを実行する前に、Minecraft内で次のコマンドを入力する必要があります。
 
 ```
-/connect localhost:3000
+/connect localhost:19144
 ```
 
 「接続が確立されました」と表示されたら、BetterCodeBuilderの実行ボタンをクリックしてプログラムを実行できます。
