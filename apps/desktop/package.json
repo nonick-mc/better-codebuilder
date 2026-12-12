@@ -5,9 +5,9 @@
   "private": true,
   "main": "./out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
+    "dev": "install-electron && electron-vite dev",
     "build": "electron-vite build",
-    "start": "electron-vite preview",
+    "start": "install-electron && electron-vite preview",
     "typecheck": "tsc -p .",
     "dist": "electron-vite build && electron-builder --dir",
     "dist:mac": "electron-vite build && electron-builder --mac dmg --universal --publish never",
