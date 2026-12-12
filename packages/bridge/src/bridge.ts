@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createWriteStream, type WriteStream } from "node:fs";
-import type { AddressInfo } from "node:net";
+import { type AddressInfo, connect } from "node:net";
 import type { MinecraftMessage } from "@workspace/protocol";
 import { type WebSocket, WebSocketServer } from "ws";
 import type { CipherMode } from "./crypto.ts";
@@ -9,19 +9,31 @@ import { MinecraftSession } from "./minecraft-session.ts";
 export type BridgeOptions = {
   /** 既定 3000。0 なら空いているポート */
   port?: number;
-  /** enableencryption の応答待ち。既定 5000 */
   handshakeTimeoutMs?: number;
   cipherMode?: CipherMode;
-  /** 送受信メッセージの JSONL ログの出力先。未指定ならログしない */
   logFile?: string;
   onLog?: (text: string) => void;
   /** relay() で送ったものへの返事と、relay() で購読したイベント (Minecraft の形式のまま) */
   onRelay?: (message: MinecraftMessage) => void;
 };
 
+/** 他のアプリがポートを待ち受けているかを検証 */
+const isListening = (host: string, port: number) =>
+  new Promise<boolean>((resolve) => {
+    const done = (result: boolean) => {
+      socket.destroy();
+      resolve(result);
+    };
+    const socket = connect({ host, port });
+    socket.once("connect", () => done(true));
+    socket.once("error", () => done(false));
+    // Windows は空きポートへの接続失敗に時間がかかる
+    socket.setTimeout(500, () => done(false));
+  });
+
 /**
  * Minecraft の `/connect` を受ける WebSocket サーバー。
- * 公式 MakeCode の sim が送るメッセージ (relay) を Minecraft へ中継し、返事を onRelay で返す。
+ * 公式MakeCodeのsimが送るメッセージ(relay)をMinecraftへ中継し、返事をonRelayで返す。
  */
 export class Bridge {
   private wss: WebSocketServer | null = null;
@@ -37,13 +49,18 @@ export class Bridge {
     return (this.wss.address() as AddressInfo).port;
   }
 
-  start(): Promise<void> {
+  async start(): Promise<void> {
     const o = this.options;
+    const port = o.port ?? 19144;
+    const used = await Promise.all(
+      ["127.0.0.1", "::1"].map((host) => port > 0 && isListening(host, port)),
+    );
+    if (used.includes(true)) throw new Error(`ポート ${port} は使用中です`);
     if (o.logFile) this.log = createWriteStream(o.logFile, { flags: "a" });
     return new Promise((resolve, reject) => {
       const wss = new WebSocketServer({
         host: "127.0.0.1",
-        port: o.port ?? 3000,
+        port,
         verifyClient: ({ origin }: { origin: string }) => !origin,
       });
       this.wss = wss;
