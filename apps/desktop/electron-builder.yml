@@ -10,7 +10,7 @@ mac:
   identity: "-"
   hardenedRuntime: false
 dmg:
-  artifactName: ${productName}-${version}-${arch}.${ext}
+  artifactName: ${productName}-${version}-macOS-${arch}.${ext}
 win:
   target:
     - target: nsis
